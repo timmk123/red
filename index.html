@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026 專屬愛情紅包</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-red: #E63946;
+            --secondary-red: #F1FAEE;
+            --accent-gold: #FFD700;
+            --bg-cream: #FFFBF5;
+            --dark-text: #2B2D42;
+            --soft-pink: #FFE5E5;
+            --bear-brown: #F4E4D7;
+        }
+
+        body {
+            background: var(--bg-cream);
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* 簡約裝飾元素 */
+        .falling-hearts {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+            opacity: 0.3;
+        }
+        .heart {
+            position: absolute;
+            font-size: 14px;
+            opacity: 0;
+            animation: heartFall 12s linear infinite;
+            filter: blur(0.5px);
+        }
+        .heart:nth-child(1) { left: 10%; animation-delay: 0s; }
+        .heart:nth-child(2) { left: 30%; animation-delay: 3s; }
+        .heart:nth-child(3) { left: 50%; animation-delay: 6s; }
+        .heart:nth-child(4) { left: 70%; animation-delay: 9s; }
+        .heart:nth-child(5) { left: 90%; animation-delay: 2s; }
+
+        /* 初始紅包封面 */
+        #red-envelope-cover {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(43, 45, 66, 0.92);
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            cursor: pointer;
+            opacity: 1;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #red-envelope-cover.hidden {
+            opacity: 0;
+            pointer-events: none; /* 隱藏後移除點擊事件 */
+        }
+        .envelope-container {
+            max-width: 90%;
+            max-height: 70vh;
+            animation: bounceIn 1.2s cubic-bezier(0.68, -0.55, 0.265, 1.55), float 3s ease-in-out 1.2s infinite;
+            transition: transform 0.3s ease;
+        }
+        .envelope-container:hover {
+            transform: scale(1.02) rotate(2deg);
+            animation: float 3s ease-in-out infinite, wiggle 0.5s ease;
+        }
+        .envelope-svg {
+            width: 100%;
+            height: auto;
+            max-width: 320px;
+            filter: drop-shadow(0 20px 60px rgba(230, 57, 70, 0.25));
+        }
+        .click-hint {
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 35px;
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 3px;
+            animation: pulse 2s ease-in-out infinite;
+            opacity: 0.85;
+        }
+
+        /* 祝福卡片 */
+        #blessing-card-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(43, 45, 66, 0.92);
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #blessing-card-popup.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .blessing-card-container {
+            max-width: 90%;
+            max-height: 80vh;
+            animation: slideInFromTop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: transform 0.3s ease;
+        }
+        .blessing-card-container:hover {
+            transform: scale(1.02) rotate(-1deg);
+        }
+        .blessing-svg {
+            width: 100%;
+            height: auto;
+            max-width: 420px;
+            border-radius: 16px;
+            filter: drop-shadow(0 20px 60px rgba(230, 57, 70, 0.2));
+        }
+        .card-hint {
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            animation: fadeIn 1s ease 0.8s both;
+            opacity: 0.85;
+        }
+
+        /* 以下是原本的兌換券內容 CSS */
+        .main-content {
+            padding: 30px 20px;
+            width: 100%;
+            max-width: 520px;
+            box-sizing: border-box;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            z-index: 10;
+        }
+        .main-content.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .header { 
+            text-align: center; 
+            margin-bottom: 30px;
+            padding: 0;
+        }
+        h1 { 
+            color: var(--primary-red); 
+            margin: 0; 
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            animation: fadeIn 0.6s ease;
+        }
+        .subtitle { 
+            color: #999; 
+            font-size: 13px; 
+            font-weight: 400;
+            margin-top: 10px;
+            letter-spacing: 0.5px;
+            animation: fadeIn 0.8s ease 0.2s both;
+        }
+
+        .input-group {
+            width: 100%;
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 1.5px solid rgba(230, 57, 70, 0.2);
+            border-radius: 12px;
+            outline: none;
+            font-size: 15px;
+            background: white;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+        input:focus {
+            border-color: var(--primary-red);
+            box-shadow: 0 4px 16px rgba(230, 57, 70, 0.15);
+            transform: translateY(-1px);
+        }
+        #qtyInput {
+            max-width: 90px;
+            text-align: center;
+            padding: 14px 10px;
+            flex: 0 0 90px;
+        }
+        .add-btn {
+            background: var(--primary-red);
+            color: white;
+            border: none;
+            padding: 0 26px;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 15px;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(230, 57, 70, 0.25);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(230, 57, 70, 0.35);
+        }
+        .add-btn:active {
+            transform: translateY(0);
+        }
+
+        #edit-area {
+            background: transparent;
+            padding: 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #export-list,
+        #voucher-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .coupon {
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            position: relative;
+            min-height: 100px;
+            animation: slideInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(230, 57, 70, 0.08);
+        }
+        .coupon:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .coupon-left {
+            background: var(--primary-red);
+            color: white;
+            width: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            border-radius: 16px 0 0 16px;
+            letter-spacing: 2px;
+            font-size: 13px;
+            padding: 10px 0;
+        }
+
+        .coupon-right {
+            flex: 1;
+            padding: 20px 22px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 2px dashed rgba(230, 57, 70, 0.15);
+        }
+
+        .coupon-qty {
+            margin-right: 10px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(230, 57, 70, 0.08);
+            color: var(--primary-red);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .limit-hint {
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 16px;
+            text-align: left;
+            letter-spacing: 0.3px;
+        }
+
+        .table-area {
+            background: white;
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid rgba(230, 57, 70, 0.08);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+        }
+
+        .table-header,
+        .table-row {
+            display: grid;
+            grid-template-columns: 1fr 90px 70px;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .table-header {
+            padding: 6px 0 10px;
+            font-size: 12px;
+            color: #888;
+            letter-spacing: 0.6px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            margin-bottom: 10px;
+        }
+
+        .table-row {
+            padding: 8px 0;
+            border-bottom: 1px dashed rgba(0, 0, 0, 0.06);
+        }
+        .table-row:last-child {
+            border-bottom: none;
+        }
+
+        .row-title,
+        .row-qty {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(230, 57, 70, 0.15);
+            background: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+        .row-title:focus,
+        .row-qty:focus {
+            border-color: var(--primary-red);
+        }
+
+        .row-qty {
+            text-align: center;
+        }
+
+        .row-delete {
+            width: 100%;
+            padding: 10px 0;
+            border-radius: 10px;
+            border: 1px solid rgba(230, 57, 70, 0.2);
+            background: #fff;
+            color: #888;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+        .row-delete:hover {
+            color: var(--primary-red);
+            border-color: rgba(230, 57, 70, 0.4);
+            background: rgba(230, 57, 70, 0.06);
+        }
+
+        .export-area {
+            position: fixed;
+            left: -10000px;
+            top: 0;
+            width: 520px;
+            padding: 20px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: none;
+            opacity: 1;
+            filter: none;
+        }
+
+        .export-title {
+            text-align: center;
+            color: #C81D2B;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            letter-spacing: 1px;
+        }
+
+        .export-area .coupon {
+            background: #FFFFFF;
+            border: 1px solid #E63946;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+        }
+
+        .export-area .coupon-left {
+            background: #C81D2B;
+        }
+
+        .export-area .coupon-right {
+            border-left: 2px dashed rgba(200, 29, 43, 0.5);
+        }
+
+        .export-area .coupon-text {
+            color: #1A1C2B;
+        }
+
+        .coupon::before, .coupon::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border-radius: 50%;
+            left: 47px;
+            z-index: 1;
+        }
+        .coupon::before { top: -9px; }
+        .coupon::after { bottom: -9px; }
+
+        .coupon-text {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--dark-text);
+            flex-grow: 1;
+            text-align: left;
+            padding-right: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .coupon-bear {
+            position: relative;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--bear-brown);
+            flex-shrink: 0;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            margin-left: 8px;
+        }
+        .coupon-bear::before,
+        .coupon-bear::after {
+            content: '';
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--bear-brown);
+            top: -3px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+        .coupon-bear::before { left: -1px; }
+        .coupon-bear::after { right: -1px; }
+
+        .delete-btn {
+            background: transparent;
+            color: #bbb;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 400;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .delete-btn:hover {
+            background: rgba(230, 57, 70, 0.1);
+            color: var(--primary-red);
+            transform: scale(1.1);
+        }
+
+        .action-btns { margin-top: 30px; text-align: center; }
+        .save-btn {
+            background: var(--primary-red);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            box-shadow: 0 6px 20px rgba(230, 57, 70, 0.3);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .save-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(230, 57, 70, 0.4);
+        }
+        .save-btn:active { 
+            transform: translateY(-1px);
+        }
+
+        #output-img {
+            margin-top: 30px;
+            width: 100%;
+            max-width: 420px;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+            display: none;
+            animation: zoomIn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Keyframe 動畫 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.08); opacity: 0.85; }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        @keyframes slideInFromTop {
+            from { 
+                transform: translateY(-80px) scale(0.8); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateY(0) scale(1); 
+                opacity: 1; 
+            }
+        }
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(5deg); }
+            75% { transform: rotate(-5deg); }
+        }
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 71, 87, 0.6); }
+            50% { text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 71, 87, 0.9), 0 0 40px rgba(255, 182, 193, 0.6); }
+        }
+        @keyframes heartFall {
+            0% {
+                top: -10%;
+                opacity: 0;
+                transform: translateX(0) rotate(0deg);
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                top: 110%;
+                opacity: 0;
+                transform: translateX(100px) rotate(360deg);
+            }
+        }
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            10%, 30% { transform: scale(1.1); }
+            20%, 40% { transform: scale(0.9); }
+        }
+        
+        /* 底部署名樣式 */
+        .footer-signature {
+            text-align: center;
+            margin-top: 40px;
+            padding: 24px;
+            color: #999;
+            font-size: 13px;
+            line-height: 1.7;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            border: 1px solid rgba(230, 57, 70, 0.08);
+        }
+        .footer-signature .date {
+            color: var(--primary-red);
+            font-weight: 500;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+        .footer-icons {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 6px 0 2px;
+        }
+        .icon-bear {
+            position: relative;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--bear-brown);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+        .icon-bear::before,
+        .icon-bear::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: inherit;
+            top: -3px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+        .icon-bear::before { left: -1px; }
+        .icon-bear::after { right: -1px; }
+        .icon-bear.white {
+            background: #fff;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+        }
+        .icon-bear.white::before,
+        .icon-bear.white::after {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+        }
+        .icon-heart {
+            color: #E63946;
+            font-size: 14px;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 飄落的愛心背景 -->
+    <div class="falling-hearts">
+        <div class="heart">♥</div>
+        <div class="heart">♥</div>
+        <div class="heart">♥</div>
+        <div class="heart">♥</div>
+        <div class="heart">♥</div>
+    </div>
+
+    <!-- 紅包封面 -->
+    <div id="red-envelope-cover" onclick="openEnvelope()">
+        <div class="envelope-container">
+            <svg class="envelope-svg" viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">
+                <!-- 紅包主體 -->
+                <defs>
+                    <linearGradient id="redGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" style="stop-color:#ff4757;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#d63447;stop-opacity:1" />
+                    </linearGradient>
+                    <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#ffd700;stop-opacity:1" />
+                        <stop offset="50%" style="stop-color:#ffed4e;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#ffa502;stop-opacity:1" />
+                    </linearGradient>
+                </defs>
+                
+                <!-- 紅包背景 -->
+                <rect x="20" y="20" width="260" height="360" rx="15" fill="url(#redGradient)"/>
+                
+                <!-- 金色裝飾邊框 -->
+                <rect x="30" y="30" width="240" height="340" rx="10" fill="none" stroke="url(#goldGradient)" stroke-width="3"/>
+                <rect x="40" y="40" width="220" height="320" rx="8" fill="none" stroke="url(#goldGradient)" stroke-width="1" opacity="0.6"/>
+                
+                <!-- 上方封口 -->
+                <path d="M 50 60 Q 150 50 250 60" fill="url(#goldGradient)" opacity="0.8"/>
+                <circle cx="150" cy="55" r="8" fill="url(#goldGradient)"/>
+                
+                <!-- 福字背景 (熊熊形狀) -->
+                <g>
+                    <!-- 耳朵 -->
+                    <circle cx="100" cy="130" r="22" fill="url(#goldGradient)" opacity="0.95"/>
+                    <circle cx="200" cy="130" r="22" fill="url(#goldGradient)" opacity="0.95"/>
+                    <circle cx="100" cy="130" r="18" fill="none" stroke="white" stroke-width="1.5" opacity="0.6"/>
+                    <circle cx="200" cy="130" r="18" fill="none" stroke="white" stroke-width="1.5" opacity="0.6"/>
+                    
+                    <!-- 頭 -->
+                    <circle cx="150" cy="180" r="65" fill="url(#goldGradient)" opacity="0.95"/>
+                    <circle cx="150" cy="180" r="61" fill="none" stroke="white" stroke-width="1.5" opacity="0.6"/>
+                </g>
+                
+                <!-- 福字 -->
+                <text x="150" y="205" font-size="58" font-weight="600" fill="white" text-anchor="middle" font-family="'SimHei', 'Microsoft JhengHei', sans-serif">福</text>
+                
+                <!-- 簡約裝飾線條 -->
+                <rect x="50" y="270" width="200" height="1" fill="url(#goldGradient)" opacity="0.4"/>
+                <circle cx="80" cy="270" r="3" fill="url(#goldGradient)" opacity="0.6"/>
+                <circle cx="220" cy="270" r="3" fill="url(#goldGradient)" opacity="0.6"/>
+                
+                <!-- 底部文字 -->
+                <text x="150" y="320" font-size="16" fill="url(#goldGradient)" text-anchor="middle" font-weight="500" letter-spacing="2">2026</text>
+                <text x="150" y="345" font-size="13" fill="url(#goldGradient)" text-anchor="middle" opacity="0.85" letter-spacing="1">狗狗專屬紅包</text>
+            </svg>
+        </div>
+        <!-- <div class="click-hint">點擊開啟你的專屬驚喜</div> -->
+    </div>
+
+    <!-- 祝福卡片 -->
+    <div id="blessing-card-popup" onclick="closeBlessingCard()">
+        <div class="blessing-card-container">
+            <svg class="blessing-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="cardGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" style="stop-color:#FFFBF5;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#FFF8F0;stop-opacity:1" />
+                    </linearGradient>
+                    <filter id="shadow">
+                        <feDropShadow dx="0" dy="4" stdDeviation="8" flood-opacity="0.15"/>
+                    </filter>
+                </defs>
+                
+                <!-- 卡片背景 -->
+                <rect x="10" y="10" width="380" height="280" rx="16" fill="url(#cardGradient)" filter="url(#shadow)"/>
+                
+                <!-- 簡約邊框 -->
+                <rect x="20" y="20" width="360" height="260" rx="12" fill="none" stroke="#E63946" stroke-width="1.5" opacity="0.2"/>
+                
+                <!-- 左侧裝飾：簡約熊熊 -->
+                <g transform="translate(60, 150)">
+                    <circle cx="0" cy="0" r="15" fill="#F4E4D7" opacity="0.9"/>
+                    <circle cx="-8" cy="-8" r="6" fill="#F4E4D7" opacity="0.9"/>
+                    <circle cx="8" cy="-8" r="6" fill="#F4E4D7" opacity="0.9"/>
+                    <circle cx="-4" cy="-2" r="1.5" fill="#2B2D42"/>
+                    <circle cx="4" cy="-2" r="1.5" fill="#2B2D42"/>
+                    <circle cx="0" cy="2" r="2" fill="#E63946" opacity="0.6"/>
+                </g>
+                
+                <!-- 右侧裝飾：簡約熊熊 -->
+                <g transform="translate(340, 150)">
+                    <circle cx="0" cy="0" r="15" fill="#F4E4D7" opacity="0.9"/>
+                    <circle cx="-8" cy="-8" r="6" fill="#F4E4D7" opacity="0.9"/>
+                    <circle cx="8" cy="-8" r="6" fill="#F4E4D7" opacity="0.9"/>
+                    <circle cx="-4" cy="-2" r="1.5" fill="#2B2D42"/>
+                    <circle cx="4" cy="-2" r="1.5" fill="#2B2D42"/>
+                    <circle cx="0" cy="2" r="2" fill="#E63946" opacity="0.6"/>
+                </g>
+                
+                <!-- 主文字 -->
+                <text x="200" y="60" font-size="24" font-weight="600" fill="#E63946" text-anchor="middle" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif">親愛的狗狗</text>
+                
+                <text x="200" y="110" font-size="17" fill="#666" text-anchor="middle" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif">這一年我們很棒</text>
+                <text x="200" y="140" font-size="17" fill="#666" text-anchor="middle" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif">狗狗辛苦了</text>
+                <text x="200" y="170" font-size="17" fill="#666" text-anchor="middle" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif">新的一年順順順利利</text>
+                
+                
+                
+                <!-- 底部圖示（白色比熊・愛心・熊熊） -->
+                <g transform="translate(200, 248)">
+                    <!-- 白色比熊 -->
+                    <g transform="translate(-26, 0)">
+                        <circle cx="0" cy="0" r="8" fill="#fff" stroke="#E1E1E1" stroke-width="1"/>
+                        <circle cx="-5" cy="-6" r="3" fill="#fff" stroke="#E1E1E1" stroke-width="1"/>
+                        <circle cx="5" cy="-6" r="3" fill="#fff" stroke="#E1E1E1" stroke-width="1"/>
+                    </g>
+                    <!-- 愛心 -->
+                    <path d="M 0 -4 l 2 -2 q 1.5 -1.5 3 0 t 3 0 q 1.5 1.5 0 3 l -5 5 l -5 -5 q -1.5 -1.5 0 -3 t 3 0 q 1.5 -1.5 3 0 z" fill="#E63946" opacity="0.9"/>
+                    <!-- 熊熊 -->
+                    <g transform="translate(26, 0)">
+                        <circle cx="0" cy="0" r="8" fill="#F4E4D7" stroke="#E1D3C6" stroke-width="1"/>
+                        <circle cx="-5" cy="-6" r="3" fill="#F4E4D7" stroke="#E1D3C6" stroke-width="1"/>
+                        <circle cx="5" cy="-6" r="3" fill="#F4E4D7" stroke="#E1D3C6" stroke-width="1"/>
+                    </g>
+                </g>
+
+            </svg>
+            <div class="card-hint">點擊繼續</div>
+        </div>
+    </div>
+
+    <div class="main-content" id="voucher-app">
+        <div class="header">
+            <h1>2026 專屬兌換清單</h1>
+            <div class="subtitle">填寫券內容與數量，一鍵導出 PDF</div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="wishInput" placeholder="輸入券內容（如：專屬按摩30分）" maxlength="20">
+            <input type="number" id="qtyInput" min="1" max="99" value="1" aria-label="數量">
+            <button class="add-btn" onclick="addCoupon()">新增</button>
+        </div>
+        <div class="limit-hint">總數量需為 10 張（導出時展開成 10 張券）</div>
+
+        <div id="edit-area">
+            <div class="table-area">
+                <div class="table-header">
+                    <div>券內容</div>
+                    <div>數量</div>
+                    <div>操作</div>
+                </div>
+                <div id="table-rows">
+                    <div class="table-row">
+                        <input class="row-title" type="text" value="清空購物車一次">
+                        <input class="row-qty" type="number" min="1" max="10" value="1">
+                        <button class="row-delete" onclick="deleteRow(this)">刪除</button>
+                    </div>
+                    <div class="table-row">
+                        <input class="row-title" type="text" value="無條件消氣券">
+                        <input class="row-qty" type="number" min="1" max="10" value="3">
+                        <button class="row-delete" onclick="deleteRow(this)">刪除</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="export-area" class="export-area">
+            <div class="export-title">2026 專屬兌換清單</div>
+            <div id="export-list"></div>
+        </div>
+
+        <div class="action-btns">
+            <button class="save-btn" onclick="exportPDF()">一鍵導出 PDF</button>
+        </div>
+
+        <img id="output-img" alt="生成的兌換券">
+        
+        <!-- 底部署名 -->
+        <div class="footer-signature">
+            <div class="date">2026</div>
+            <div>願狗狗天天開心</div>
+            <div class="footer-icons" aria-hidden="true">
+                <span class="icon-bear white"></span>
+                <span class="icon-heart">♥</span>
+                <span class="icon-bear"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 開啟紅包動畫
+        function openEnvelope() {
+            document.getElementById('red-envelope-cover').classList.add('hidden');
+            setTimeout(() => {
+                document.getElementById('blessing-card-popup').classList.add('show');
+            }, 500);
+        }
+
+        // 關閉祝福卡片
+        function closeBlessingCard() {
+            document.getElementById('blessing-card-popup').classList.remove('show');
+            setTimeout(() => {
+                document.getElementById('voucher-app').classList.add('show');
+            }, 500);
+        }
+        
+        const MAX_TOTAL_QTY = 10;
+
+        function getTotalQuantity() {
+            const qtyInputs = document.querySelectorAll('#table-rows .row-qty');
+            let total = 0;
+            qtyInputs.forEach((input) => {
+                const value = parseInt(input.value, 10);
+                if (Number.isInteger(value)) {
+                    total += value;
+                }
+            });
+            return total;
+        }
+
+        function enforceTotalLimit(changedInput) {
+            let value = parseInt(changedInput.value, 10);
+            if (!Number.isInteger(value) || value < 1) {
+                value = 1;
+            }
+            if (value > MAX_TOTAL_QTY) {
+                value = MAX_TOTAL_QTY;
+            }
+            changedInput.value = String(value);
+
+            const total = getTotalQuantity();
+            if (total > MAX_TOTAL_QTY) {
+                const excess = total - MAX_TOTAL_QTY;
+                const adjusted = Math.max(1, value - excess);
+                changedInput.value = String(adjusted);
+                showToast(`總數量最多 ${MAX_TOTAL_QTY} 張`);
+            }
+        }
+
+        function registerRowEvents(row) {
+            const qtyInput = row.querySelector('.row-qty');
+            if (qtyInput) {
+                qtyInput.addEventListener('input', () => enforceTotalLimit(qtyInput));
+                qtyInput.addEventListener('change', () => enforceTotalLimit(qtyInput));
+            }
+        }
+
+        // 刪除兌換券列
+        function deleteRow(btn) {
+            const row = btn.closest('.table-row');
+            if (!row) return;
+            row.style.animation = 'zoomIn 0.2s ease reverse';
+            setTimeout(() => {
+                row.remove();
+            }, 200);
+        }
+        
+        // 按Enter鍵也能新增
+        document.addEventListener('DOMContentLoaded', function() {
+            const input = document.getElementById('wishInput');
+            const qtyInput = document.getElementById('qtyInput');
+            const handleEnter = function(e) {
+                if (e.key === 'Enter') {
+                    addCoupon();
+                }
+            };
+            input.addEventListener('keypress', handleEnter);
+            qtyInput.addEventListener('keypress', handleEnter);
+
+            const rows = document.querySelectorAll('#table-rows .table-row');
+            rows.forEach((row) => registerRowEvents(row));
+        });
+
+        // 新增兌換券
+        function addCoupon() {
+            const input = document.getElementById('wishInput');
+            const qtyInput = document.getElementById('qtyInput');
+            const text = input.value.trim();
+            const qty = parseInt(qtyInput.value, 10);
+
+            if (!text) {
+                input.style.animation = 'wiggle 0.5s ease';
+                setTimeout(() => { input.style.animation = ''; }, 500);
+                return;
+            }
+            if (!Number.isInteger(qty) || qty < 1 || qty > 99) {
+                qtyInput.style.animation = 'wiggle 0.5s ease';
+                setTimeout(() => { qtyInput.style.animation = ''; }, 500);
+                return;
+            }
+            if (getTotalQuantity() + qty > MAX_TOTAL_QTY) {
+                const remaining = Math.max(0, MAX_TOTAL_QTY - getTotalQuantity());
+                showToast(`總數量最多 ${MAX_TOTAL_QTY} 張，還能加 ${remaining} 張`);
+                return;
+            }
+
+            const list = document.getElementById('table-rows');
+            const row = document.createElement('div');
+            row.className = 'table-row';
+            row.innerHTML = `
+                <input class="row-title" type="text" value="${text}">
+                <input class="row-qty" type="number" min="1" max="10" value="${qty}">
+                <button class="row-delete" onclick="deleteRow(this)">刪除</button>
+            `;
+            list.appendChild(row);
+            registerRowEvents(row);
+            input.value = '';
+            qtyInput.value = '1';
+
+            setTimeout(() => {
+                row.style.animation = 'slideInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            }, 10);
+
+            setTimeout(() => {
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 300);
+
+            document.getElementById('output-img').style.display = 'none';
+        }
+
+        function buildExportList() {
+            const exportList = document.getElementById('export-list');
+            exportList.innerHTML = '';
+            const rows = document.querySelectorAll('#table-rows .table-row');
+            rows.forEach((row) => {
+                const title = row.querySelector('.row-title')?.value.trim();
+                const qtyValue = parseInt(row.querySelector('.row-qty')?.value, 10);
+                if (!title || !Number.isInteger(qtyValue) || qtyValue < 1) {
+                    return;
+                }
+                for (let i = 0; i < qtyValue; i += 1) {
+                    const coupon = document.createElement('div');
+                    coupon.className = 'coupon';
+                    coupon.innerHTML = `
+                        <div class="coupon-left">LOVE TOKEN</div>
+                        <div class="coupon-right">
+                            <span class="coupon-text">${title}</span>
+                            <span class="coupon-bear" aria-hidden="true"></span>
+                        </div>
+                    `;
+                    exportList.appendChild(coupon);
+                }
+            });
+        }
+
+        // 產生圖片
+        function saveAsImage() {
+            const btn = document.querySelector('.save-btn');
+            const deleteBtns = document.querySelectorAll('.delete-btn');
+            const footer = document.querySelector('.footer-signature');
+            
+            // 隱藏不需要的元素
+            deleteBtns.forEach(b => b.style.display = 'none');
+            if (footer) footer.style.display = 'none';
+            
+            // 按鈕動畫
+            btn.style.transform = 'scale(0.95)';
+            btn.innerText = "✨ 導出中... ✨";
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                const totalQty = getTotalQuantity();
+                if (totalQty !== MAX_TOTAL_QTY) {
+                    btn.innerText = "一鍵導出照片";
+                    btn.disabled = false;
+                    btn.style.transform = 'scale(1)';
+                    showToast(`導出前總數量需為 ${MAX_TOTAL_QTY} 張，目前是 ${totalQty} 張`);
+                    return;
+                }
+                buildExportList();
+                const exportList = document.getElementById('export-list');
+                if (!exportList || exportList.children.length === 0) {
+                    btn.innerText = "一鍵導出照片";
+                    btn.disabled = false;
+                    btn.style.transform = 'scale(1)';
+                    showToast('請先輸入券內容再導出');
+                    return;
+                }
+
+                html2canvas(document.getElementById('export-area'), {
+                    backgroundColor: "#FFFFFF",
+                    scale: 3,
+                    logging: false,
+                    useCORS: true
+                }).then(canvas => {
+                    const imgElement = document.getElementById('output-img');
+                    imgElement.src = canvas.toDataURL("image/png");
+                    imgElement.style.display = "block";
+                    
+                    // 恢復元素顯示
+                    btn.innerText = "🔄 重新導出";
+                    btn.disabled = false;
+                    btn.style.transform = 'scale(1)';
+                    deleteBtns.forEach(b => b.style.display = 'flex');
+                    if (footer) footer.style.display = 'block';
+                    
+                    // 滾動到圖片位置
+                    setTimeout(() => {
+                        imgElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                    
+                    // 顯示提示
+                    showToast('✅ 已導出圖片！長按儲存到相簿');
+                    
+                }).catch(error => {
+                    console.error('圖片生成失敗:', error);
+                    btn.innerText = "❌ 導出失敗，請重試";
+                    btn.disabled = false;
+                    btn.style.transform = 'scale(1)';
+                    deleteBtns.forEach(b => b.style.display = 'flex');
+                    if (footer) footer.style.display = 'block';
+                    
+                    showToast('❌ 圖片導出失敗，請重試');
+                });
+            }, 500);
+        }
+
+        // 導出 PDF
+        function exportPDF() {
+            const btn = document.querySelector('.save-btn');
+            btn.style.transform = 'scale(0.95)';
+            btn.innerText = "✨ 導出中... ✨";
+            btn.disabled = true;
+
+            const totalQty = getTotalQuantity();
+            if (totalQty !== MAX_TOTAL_QTY) {
+                btn.innerText = "一鍵導出 PDF";
+                btn.disabled = false;
+                btn.style.transform = 'scale(1)';
+                showToast(`導出前總數量需為 ${MAX_TOTAL_QTY} 張，目前是 ${totalQty} 張`);
+                return;
+            }
+
+            buildExportList();
+            const exportList = document.getElementById('export-list');
+            if (!exportList || exportList.children.length === 0) {
+                btn.innerText = "一鍵導出 PDF";
+                btn.disabled = false;
+                btn.style.transform = 'scale(1)';
+                showToast('請先輸入券內容再導出');
+                return;
+            }
+
+            const exportArea = document.getElementById('export-area');
+            const exportClone = exportArea.cloneNode(true);
+            exportClone.style.position = 'static';
+            exportClone.style.left = '0';
+            exportClone.style.top = '0';
+            exportClone.style.margin = '0 auto';
+
+            const styles = document.querySelector('style')?.textContent || '';
+            const printStyles = `
+                <style>
+                    ${styles}
+                    body { margin: 0; background: #fff; display: flex; justify-content: center; }
+                    .export-area { position: static !important; left: 0 !important; top: 0 !important; }
+                    @media print {
+                        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                    }
+                </style>
+            `;
+
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                btn.innerText = "一鍵導出 PDF";
+                btn.disabled = false;
+                btn.style.transform = 'scale(1)';
+                showToast('無法開啟列印視窗，請允許彈出視窗');
+                return;
+            }
+
+            printWindow.document.write(`<!DOCTYPE html><html><head>${printStyles}</head><body></body></html>`);
+            printWindow.document.close();
+            printWindow.document.body.appendChild(exportClone);
+            printWindow.focus();
+
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.onafterprint = () => printWindow.close();
+                btn.innerText = "一鍵導出 PDF";
+                btn.disabled = false;
+                btn.style.transform = 'scale(1)';
+            }, 300);
+        }
+        
+        // 顯示提示訊息
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%) scale(0.8);
+                background: rgba(0, 0, 0, 0.85);
+                color: white;
+                padding: 16px 28px;
+                border-radius: 50px;
+                font-size: 15px;
+                font-weight: 500;
+                z-index: 10000;
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+                opacity: 0;
+                transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+                backdrop-filter: blur(10px);
+            `;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 10);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, -50%) scale(0.8)';
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
